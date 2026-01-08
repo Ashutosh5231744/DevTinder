@@ -1,29 +1,12 @@
 const express=require('express');
+const validator=require('validator')
+const bcrypt=require('bcrypt');
 
  const connectDB=require('./config/database')
  const app=express();
-const User=require('./models/user')
+ const {signupValidator}=require('./utils/validation')
 
-
-app.post("/signup", async (req,res)=>{
-     const user= new User({
-        firstName: "Virat",
-  lastName: "Kholi",
-  dob: 2023,
-  email: "Virat91619@gmail.com",
-  password: "Virat@123"
-     })
-        
-     try{
-       await user.save()
-       res.send("User register succesfully")
-     }
-     catch(err){
-      res.status(500).send("internal server error")
-     }
-    
-})
-
+ 
  connectDB()
   .then(() => {
     console.log("Database connection established....");
@@ -35,6 +18,121 @@ app.post("/signup", async (req,res)=>{
     console.error("Database connection failed:", err.message);
   });
 
+
+
+const User=require('./models/user');
+const cookieParser = require('cookie-parser');
+const jwt=require('jsonwebtoken');
+const { userAuth } = require('./middleware/auth');
+ app.use(express.json());
+ app.use(cookieParser())
+
+app.post("/signup", async (req,res)=>{
+     try{
+      signupValidator(req)
+        const { firstName, LastName, email, password } = req.body;
+      const Hashpassword= await bcrypt.hash(password,10);
+      console.log(Hashpassword);
+         const user= new User({
+        firstName,
+        LastName,
+        email,
+        password:Hashpassword,
+      })
+       await user.save()
+       res.send("User register succesfully")
+     }
+     catch(err){
+      res.status(500).send(err.message)
+     }
+    
+})
+app.patch("/update/:id",async(req,res)=>{
+   try{
+    const updatedUser= await User.findByIdAndUpdate(req.params.id
+      ,req.body,
+      {new:true},
+      
+    )
+
+     res.send(updatedUser)
+   }catch(err){
+     res.status(500).send(err.message)
+   }
+})
+
+
+  app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ email: email });
+
+    if (!user) {
+      throw new Error(" invalid email");
+    }
+
+    const passwordMatch = await bcrypt.compare(password, user.password);
+
+    if (!passwordMatch) {
+     
+      throw new Error("password is not correct ");
+    }
+     const token=jwt.sign({userId:user._id},"dev@tinder$7800",{expiresIn:"1h"})
+      console.log(token)
+
+      res.cookie("token",token,{ expires: new Date(Date.now() + 8 * 3600000)})
+
+    res.send("login successfully");
+  } catch (err) {
+    res.status(500).send(err.message);
+  }
+});
+
+app.get("/profile" ,userAuth , async(req,res)=>{
+     try{
+      const user=req.user;
+      res.send(user)
+     }catch(err){
+       res.status(401).send(err.message)
+     }
+})
+
+app.post("/sendingconnection",userAuth,async(req,res)=>{
+  const user=req.user
+  try{
+    
+    
+    console.log("sending follow request")
+    res.send(  user.firstName+ "  started following you")
+
+  }catch(err){
+    res.status(401).send(err.message)
+  }
+})
+
+  
+
+
+// geting user by its password 
+
+// app.get("/user",async(req,res)=>{
+//   const userpassword=req.body.password
+//      try{
+//        const user= await User.findOne({password:userpassword})
+//        if(!user){
+//         res.status(404).send("user not found")
+//        }else{
+//         res.send(user)
+//        }
+//      }
+//      catch(err){
+//       res.status(500).send("internalserver error")
+//      }
+
+// })
+
+ 
 
 
 // app.get("/user",(req,res)=>{
@@ -54,6 +152,9 @@ app.post("/signup", async (req,res)=>{
 //   res.send("this is  delete request and it delete the data  from the rought /user")
 // })
 
+
+
+//  This is from Epesode number 3
 // app.use("/test0",(req,res)=>{
 //   res.send("hello from the Server printing test0")
 // })
@@ -138,10 +239,18 @@ app.post("/signup", async (req,res)=>{
 // })
 
 // app.get("/admin/deletedinformation",(req,res)=>{
-//   res.send("this  is the deleted information you are loking for ")
+//   const token="xyz";
+//   const isAdmin=token==="xyz";
+//   if(isAdmin){
+//     res.send("deleted inforamtion Succesfully")
+//   }
+//   else{
+//     res.status(401).send("you are not authorized to access this information")
+//   }
 // })
 
 
+//Impoetant Note :  For better code reusability and maintabity we ue midleware for aithentication and authorixation
 
 // const {adminauth}=require('./middleware/auth');
 // app.use("/admin",adminauth)
