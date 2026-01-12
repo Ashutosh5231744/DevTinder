@@ -1,6 +1,9 @@
 
 const mongoose=require('mongoose');
 const validator=require('validator')
+const bcrypt=require('bcrypt');
+const jwt=require('jsonwebtoken');
+
 
 const userSchema= new mongoose.Schema({
    firstName:{
@@ -36,7 +39,7 @@ const userSchema= new mongoose.Schema({
    },
    password:{
     type:String,
-    require:true,
+    required:true,
     unique:true,
     validate(value){
       if(!validator.isStrongPassword(value)){
@@ -69,6 +72,20 @@ const userSchema= new mongoose.Schema({
 }, {
    timestamps:true,
 })
+userSchema.methods.getJWT=async function(){
+   const user=this;
+    const token= await jwt.sign({userId:user._id},"dev@tinder$7800",{expiresIn:"1h"})
+ return token;
+}
+userSchema.methods.validatepassword=async function(passwordInputbyuser){
+   const user=this;
+   const hashpassword=user.password;
+   const ispasswordvalidate=await bcrypt.compare(passwordInputbyuser,hashpassword)
+   return ispasswordvalidate;
+
+}
+
+
 
  
  module.exports=mongoose.model("User",userSchema);

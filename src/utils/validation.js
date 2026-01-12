@@ -14,6 +14,7 @@ const signupValidator=(req)=>{
 
 }
 
+
 module.exports={
   signupValidator,
 }

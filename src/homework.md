@@ -58,7 +58,17 @@
 -read the cookies inside your profile Api and find the logged user
 -user Auth middleware
 -using it in postApi and create another api of /sendingconnection  and use UserAuth
-- 
+-create userSchema method for getjwt()
+-create userSchema method for compare password (password from the user)
+-explore the tinder Website 
+-lists the All Api
+-Explore the Documentation
+-making an Router Folder
+-making Auth.profile,request.js files inside it 
+-writing the Routers for AuthRouter,profileRouter,requestrouter code 
+-and after exporting it import it into the app.js file 
+
+
 
 
 
