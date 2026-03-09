@@ -49,7 +49,7 @@ AuthRouter.post("/signup", async (req,res)=>{
 
       res.cookie("token",token,{ expires: new Date(Date.now() + 8 * 3600000)})
 
-    res.send("login successfully");
+    res.send(user);
   } catch (err) {
     res.status(500).send(err.message);
   }
@@ -59,7 +59,7 @@ AuthRouter.post("/logout",async (req,res)=>{
       expires:new date(Date.now())
 
     }
-    res.send("logout Succesfully")
+    res.send("logout Sucessfully")
 })
 
 
