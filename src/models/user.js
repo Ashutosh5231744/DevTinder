@@ -1,91 +1,102 @@
+const mongoose = require("mongoose");
+const validator = require("validator");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
 
-const mongoose=require('mongoose');
-const validator=require('validator')
-const bcrypt=require('bcrypt');
-const jwt=require('jsonwebtoken');
+const userSchema = new mongoose.Schema(
+  {
+    firstName: {
+      type: String,
+      required: true,
+      minlength: 3,
+      maxlength: 20,
+      trim: true,
+    },
 
+    lastName: {
+      type: String,
+      trim: true,
+    },
 
-const userSchema= new mongoose.Schema({
-   firstName:{
-    type:String,
-    require:true,
-    minlength:3,
-    maxlength:20,
-    _id:false,
-   
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+      validate(value) {
+        if (!validator.isEmail(value)) {
+          throw new Error("Invalid email address");
+        }
+      },
+    },
 
-   },
-   
+    age: {
+      type: Number,
+      min: 18,
+      max: 60,
+    },
 
-   
-   LastName:{
-    type:String
-   },
-   Dob:{
-    type:Number
-    
-   },
-   email:{
-      type:String,
-      require:true,
-      unique:true,
-      trim:true,
+    password: {
+      type: String,
+      required: true,
+      minlength: 6,
+    },
 
-   },
-   age:{
-      type:Number,
-      min:2,
-      max:50,
-   },
-   password:{
-    type:String,
-    required:true,
-    unique:true,
-    validate(value){
-      if(!validator.isStrongPassword(value)){
-         throw new Error("password is not Strong")
-      }
-    }
-    
-   },
+    skills: {
+      type: [String],
+      default: ["javascript", "html", "css"],
+    },
 
-   Skills:{
-      type:Array,
-      default:["javascript,html,css"],  
+    about: {
+      type: String,
+      default: "Software Developer",
+      trim: true,
+    },
 
-   },
-   About:{
-      type:String,
-      default:"software developer"
-   },
-   photoUrl:{
-      type:String,
-      default:"https://img.freepik.com/premium-photo/software-engineer-digital-avatar-generative-ai_934475-8997.jpg?w=360",
+    photoUrl: {
+      type: String,
+      default:
+        "https://img.freepik.com/premium-photo/software-engineer-digital-avatar-generative-ai_934475-8997.jpg?w=360",
+    },
 
-   },
-   gender:{
-      type:String,
-      enum:["male","female","other"],
-   },
-  
-   
-}, {
-   timestamps:true,
-})
-userSchema.methods.getJWT=async function(){
-   const user=this;
-    const token= await jwt.sign({userId:user._id},"dev@tinder$7800",{expiresIn:"1h"})
- return token;
-}
-userSchema.methods.validatepassword=async function(passwordInputbyuser){
-   const user=this;
-   const hashpassword=user.password;
-   const ispasswordvalidate=await bcrypt.compare(passwordInputbyuser,hashpassword)
-   return ispasswordvalidate;
+    gender: {
+      type: String,
+      enum: ["male", "female", "other"],
+    },
 
-}
+    dob: {
+      type: Date,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
 
 
+// 🔐 Generate JWT Token
+userSchema.methods.getJWT = async function () {
+  const user = this;
 
- 
- module.exports=mongoose.model("User",userSchema);
+  const token = jwt.sign(
+    { userId: user._id },
+    "dev@tinder$7800",
+    { expiresIn: "1d" }
+  );
+
+  return token;
+};
+
+
+// 🔑 Validate Password
+userSchema.methods.validatepassword = async function (passwordInput) {
+  const user = this;
+
+  const isPasswordValid = await bcrypt.compare(passwordInput, user.password);
+
+  return isPasswordValid;
+};
+
+
+module.exports = mongoose.model("User", userSchema);
